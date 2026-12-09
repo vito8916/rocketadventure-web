@@ -1,0 +1,104 @@
+@import "tailwindcss";
+
+@theme {
+  --color-space: #060816;
+  --color-space-2: #0b0f24;
+  --color-panel: #121831;
+  --color-line: #232b4d;
+  --color-ink: #f4f6ff;
+  --color-muted: #9aa3c7;
+  --color-cyan: #59f2ef;
+  --color-stardust: #ffd23f;
+  --color-flame: #ff4f3f;
+  --color-laser: #ff8a2a;
+  --color-candy: #ff6fb5;
+  --color-frozen: #8fe3ff;
+  --color-magma: #ff5a2a;
+
+  --font-display: ui-rounded, "SF Pro Rounded", "Nunito", "Arial Rounded MT Bold", system-ui, sans-serif;
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+
+@layer base {
+  :root {
+    color-scheme: dark;
+  }
+  html {
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+  }
+  body {
+    @apply bg-space text-ink font-sans;
+  }
+  ::selection {
+    background: var(--color-cyan);
+    color: var(--color-space);
+  }
+}
+
+@layer components {
+  .eyebrow {
+    @apply font-mono text-xs font-semibold uppercase tracking-[0.2em] text-cyan sm:tracking-[0.3em];
+  }
+  .title {
+    @apply font-display font-black tracking-tight text-balance;
+  }
+  .card {
+    @apply rounded-3xl border border-line bg-panel/70 backdrop-blur-sm;
+  }
+  .glow-cyan {
+    box-shadow: 0 0 0 1px color-mix(in oklab, var(--color-cyan) 70%, transparent),
+      0 0 40px -8px color-mix(in oklab, var(--color-cyan) 60%, transparent);
+  }
+}
+
+@keyframes float {
+  0%, 100% { transform: translateY(0) rotate(var(--r, 0deg)); }
+  50% { transform: translateY(-14px) rotate(var(--r, 0deg)); }
+}
+@keyframes flicker {
+  0%, 100% { transform: scaleY(1); opacity: 1; }
+  50% { transform: scaleY(0.82); opacity: 0.85; }
+}
+@keyframes orbit {
+  from { offset-distance: 0%; }
+  to { offset-distance: 100%; }
+}
+
+.animate-float { animation: float 6s ease-in-out infinite; }
+.animate-flicker { animation: flicker 0.18s ease-in-out infinite; transform-origin: top center; }
+
+.reveal {
+  opacity: 0;
+  transform: translateY(24px);
+  transition: opacity 0.8s ease, transform 0.8s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.reveal.is-visible {
+  opacity: 1;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .animate-float, .animate-flicker { animation: none; }
+  .reveal { opacity: 1; transform: none; transition: none; }
+}
+
+/* Rocket cursor (mouse and trackpad only). The hotspot is the nose tip, at 2px 2px. */
+@media (hover: hover) and (pointer: fine) {
+  html {
+    cursor: url("/cursors/rocket.png") 2 2, auto;
+    cursor: -webkit-image-set(url("/cursors/rocket.png") 1x, url("/cursors/rocket@2x.png") 2x) 2 2, auto;
+    cursor: image-set(url("/cursors/rocket.png") 1x, url("/cursors/rocket@2x.png") 2x) 2 2, auto;
+  }
+  a,
+  button,
+  [role="button"],
+  summary,
+  label[for] {
+    cursor: url("/cursors/rocket-boost.png") 2 2, pointer;
+    cursor: -webkit-image-set(url("/cursors/rocket-boost.png") 1x, url("/cursors/rocket-boost@2x.png") 2x) 2 2, pointer;
+    cursor: image-set(url("/cursors/rocket-boost.png") 1x, url("/cursors/rocket-boost@2x.png") 2x) 2 2, pointer;
+  }
+}

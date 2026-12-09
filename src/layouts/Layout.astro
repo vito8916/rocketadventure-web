@@ -1,23 +1,243 @@
+---
+import '../styles/global.css';
+import { Image } from 'astro:assets';
+import icon from '../assets/icon.png';
+import AppStoreCta from '../components/AppStoreCta.astro';
+import { SITE } from '../config';
+
+interface Props {
+  title?: string;
+  description?: string;
+}
+
+const { title, description = SITE.description } = Astro.props;
+const fullTitle = title ? `${title} · ${SITE.name}` : `${SITE.name} for Apple Watch: ${SITE.tagline}`;
+const path = Astro.url.pathname.replace(/(.)\/$/, '$1');
+const canonical = new URL(path, Astro.site ?? Astro.url).href;
+const ogImage = new URL('/apple-touch-icon.png', Astro.site ?? Astro.url).href;
+const isHome = path === '/';
+const home = (hash: string) => (isHome ? hash : `/${hash}`);
+---
+
 <!doctype html>
 <html lang="en">
-	<head>
-		<meta charset="utf-8" />
-		<meta name="viewport" content="width=device-width" />
-		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-		<link rel="icon" href="/favicon.ico" />
-		<meta name="generator" content={Astro.generator} />
-		<title>Astro Basics</title>
-	</head>
-	<body>
-		<slot />
-	</body>
-</html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#060816" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={ogImage} />
+    <meta name="twitter:card" content="summary" />
+    <meta name="generator" content={Astro.generator} />
+  </head>
+  <body class="min-h-dvh overflow-x-hidden">
+    <canvas id="starfield" aria-hidden="true" class="pointer-events-none fixed inset-0 -z-10 h-full w-full"></canvas>
+    <canvas id="cursor-trail" aria-hidden="true" class="pointer-events-none fixed inset-0 z-[60] h-full w-full"></canvas>
+    <div aria-hidden="true" class="pointer-events-none fixed inset-0 -z-10 bg-[radial-gradient(ellipse_at_top,rgba(89,242,239,0.10),transparent_55%),radial-gradient(ellipse_at_bottom_right,rgba(255,111,181,0.08),transparent_50%)]"></div>
 
-<style>
-	html,
-	body {
-		margin: 0;
-		width: 100%;
-		height: 100%;
-	}
-</style>
+    <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-full focus:bg-cyan focus:px-4 focus:py-2 focus:text-space">Skip to content</a>
+
+    <header class="sticky top-0 z-40 border-b border-white/5 bg-space/70 backdrop-blur-xl">
+      <nav class="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-3" aria-label="Main">
+        <a href="/" class="flex items-center gap-2.5 font-display text-base font-black tracking-tight whitespace-nowrap sm:gap-3 sm:text-lg">
+          <Image src={icon} alt="" width={36} height={36} densities={[2, 3]} class="size-9 rounded-full ring-1 ring-white/10" />
+          <span>Rocket Adventure</span>
+        </a>
+        <div class="hidden items-center gap-7 text-sm text-muted md:flex">
+          <a class="transition hover:text-ink" href={home('#gameplay')}>Gameplay</a>
+          <a class="transition hover:text-ink" href={home('#planets')}>Planets</a>
+          <a class="transition hover:text-ink" href={home('#rocket-lab')}>Rocket Lab</a>
+          <a class="transition hover:text-ink" href="/support">Support</a>
+        </div>
+        <AppStoreCta size="sm" />
+      </nav>
+    </header>
+
+    <main id="main">
+      <slot />
+    </main>
+
+    <footer class="border-t border-white/5 bg-space/80">
+      <div class="mx-auto flex max-w-6xl flex-col gap-8 px-5 py-12 md:flex-row md:items-start md:justify-between">
+        <div class="max-w-sm">
+          <div class="flex items-center gap-3 font-display text-lg font-black">
+            <Image src={icon} alt="" width={32} height={32} densities={[2, 3]} class="size-8 rounded-full" />
+            Rocket Adventure
+          </div>
+          <p class="mt-3 text-sm text-muted">{SITE.tagline}. An offline arcade game for Apple Watch.</p>
+        </div>
+        <div class="flex flex-wrap gap-x-10 gap-y-3 text-sm">
+          <a class="text-muted transition hover:text-cyan" href="/support">Support</a>
+          <a class="text-muted transition hover:text-cyan" href="/privacy">Privacy Policy</a>
+          <a class="text-muted transition hover:text-cyan" href={`mailto:${SITE.supportEmail}`}>{SITE.supportEmail}</a>
+        </div>
+      </div>
+      <p class="mx-auto max-w-6xl px-5 pb-10 text-xs text-muted/70">
+        Apple, Apple Watch, Digital Crown, and watchOS are trademarks of Apple Inc., registered in the U.S. and other countries.
+      </p>
+    </footer>
+
+    <script>
+      // Starfield that drifts downward, so the page feels like it is climbing.
+      const canvas = document.getElementById('starfield') as HTMLCanvasElement;
+      const ctx = canvas.getContext('2d')!;
+      const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+      type Star = { x: number; y: number; z: number; tw: number };
+      let stars: Star[] = [];
+      let w = 0, h = 0, dpr = 1, raf = 0;
+
+      function resize() {
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        w = window.innerWidth; h = window.innerHeight;
+        canvas.width = w * dpr; canvas.height = h * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        const count = Math.round((w * h) / 5200);
+        stars = Array.from({ length: count }, () => ({
+          x: Math.random() * w, y: Math.random() * h, z: Math.random() ** 2, tw: Math.random() * Math.PI * 2,
+        }));
+        draw(0);
+      }
+
+      function draw(dt: number) {
+        ctx.clearRect(0, 0, w, h);
+        for (const s of stars) {
+          s.y += (0.15 + s.z * 1.4) * dt;
+          if (s.y > h + 2) { s.y = -2; s.x = Math.random() * w; }
+          s.tw += dt * 0.03;
+          const r = 0.4 + s.z * 1.4;
+          ctx.globalAlpha = (0.35 + s.z * 0.65) * (0.75 + Math.sin(s.tw) * 0.25);
+          ctx.fillStyle = s.z > 0.85 ? '#bff9f8' : '#ffffff';
+          ctx.beginPath(); ctx.arc(s.x, s.y, r, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      let last = performance.now();
+      function loop(now: number) {
+        const dt = Math.min((now - last) / 16.67, 3);
+        last = now;
+        draw(dt);
+        raf = requestAnimationFrame(loop);
+      }
+
+      function start() {
+        cancelAnimationFrame(raf);
+        if (!reduce.matches && !document.hidden) { last = performance.now(); raf = requestAnimationFrame(loop); }
+      }
+
+      resize();
+      start();
+      window.addEventListener('resize', resize);
+      reduce.addEventListener('change', start);
+      document.addEventListener('visibilitychange', start);
+
+      // Rocket cursor exhaust: particles stream from the nozzle while the mouse moves.
+      (() => {
+        const fine = window.matchMedia('(hover: hover) and (pointer: fine)');
+        const tc = document.getElementById('cursor-trail') as HTMLCanvasElement;
+        const tx = tc.getContext('2d')!;
+        // The cursor image is 32px with its nose at (2, 2); the nozzle sits about 18px down-right of it.
+        const NOZZLE = 18;
+        const FLAME = ['#fff3b0', '#ffd23f', '#ff8a2a', '#ff4f3f'];
+        type P = { x: number; y: number; vx: number; vy: number; life: number; max: number; r: number; c: string };
+        let parts: P[] = [];
+        let running = 0;
+        let lastX = -1, lastY = -1;
+
+        const size = () => {
+          const d = Math.min(window.devicePixelRatio || 1, 2);
+          tc.width = innerWidth * d; tc.height = innerHeight * d;
+          tx.setTransform(d, 0, 0, d, 0, 0);
+        };
+
+        const emit = (x: number, y: number, n: number, spark = false) => {
+          for (let i = 0; i < n; i++) {
+            const sparkle = spark || Math.random() < 0.08;
+            const speed = spark ? 1 + Math.random() * 2.5 : 0.6 + Math.random() * 1.1;
+            // Exhaust flows along the rocket's axis (down-right); sparks spray in every direction.
+            const a = spark ? Math.random() * Math.PI * 2 : Math.PI / 4 + (Math.random() - 0.5) * 0.9;
+            const max = spark ? 30 + Math.random() * 20 : 26 + Math.random() * 22;
+            parts.push({
+              x, y, vx: Math.cos(a) * speed, vy: Math.sin(a) * speed, life: max, max,
+              r: sparkle ? 1.4 + Math.random() * 1.4 : 2.2 + Math.random() * 2.8,
+              c: sparkle ? (Math.random() < 0.5 ? '#59f2ef' : '#ffd23f') : FLAME[(Math.random() * FLAME.length) | 0],
+            });
+          }
+          if (parts.length > 400) parts = parts.slice(-400);
+          if (!running) { running = 1; requestAnimationFrame(tick); }
+        };
+
+        const tick = () => {
+          tx.clearRect(0, 0, innerWidth, innerHeight);
+          tx.globalCompositeOperation = 'lighter';
+          for (const p of parts) {
+            p.x += p.vx; p.y += p.vy; p.vx *= 0.96; p.vy *= 0.96; p.life--;
+            const t = p.life / p.max;
+            const r = p.r * (0.4 + t * 0.6);
+            tx.fillStyle = p.c;
+            tx.globalAlpha = t * 0.18;
+            tx.beginPath(); tx.arc(p.x, p.y, r * 2.6, 0, Math.PI * 2); tx.fill();
+            tx.globalAlpha = t;
+            tx.beginPath(); tx.arc(p.x, p.y, r, 0, Math.PI * 2); tx.fill();
+          }
+          tx.globalAlpha = 1;
+          parts = parts.filter((p) => p.life > 0);
+          if (parts.length) requestAnimationFrame(tick);
+          else { running = 0; tx.clearRect(0, 0, innerWidth, innerHeight); }
+        };
+
+        const onMove = (e: PointerEvent) => {
+          if (e.pointerType !== 'mouse') return;
+          const dist = lastX < 0 ? 0 : Math.hypot(e.clientX - lastX, e.clientY - lastY);
+          lastX = e.clientX; lastY = e.clientY;
+          if (dist < 1) return;
+          emit(e.clientX + NOZZLE, e.clientY + NOZZLE, Math.min(7, 2 + Math.floor(dist / 6)));
+        };
+        const onDown = (e: PointerEvent) => {
+          if (e.pointerType === 'mouse') emit(e.clientX + 2, e.clientY + 2, 16, true);
+        };
+
+        const enable = () => {
+          const on = fine.matches && !reduce.matches;
+          window.removeEventListener('pointermove', onMove);
+          window.removeEventListener('pointerdown', onDown);
+          window.removeEventListener('resize', size);
+          if (!on) { parts = []; tx.clearRect(0, 0, tc.width, tc.height); return; }
+          size();
+          window.addEventListener('pointermove', onMove, { passive: true });
+          window.addEventListener('pointerdown', onDown, { passive: true });
+          window.addEventListener('resize', size);
+        };
+        document.documentElement.addEventListener('mouseleave', () => { lastX = lastY = -1; });
+        fine.addEventListener('change', enable);
+        reduce.addEventListener('change', enable);
+        enable();
+      })();
+
+      // Reveal-on-scroll
+      const io = new IntersectionObserver(
+        (entries) => entries.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('is-visible'); io.unobserve(e.target); } }),
+        { threshold: 0.12 },
+      );
+      document.querySelectorAll('.reveal').forEach((el) => {
+        io.observe(el);
+        // Once revealed, drop the reveal styles so hover transitions behave normally.
+        el.addEventListener('transitionend', () => {
+          if (el.classList.contains('is-visible')) {
+            el.classList.remove('reveal', 'is-visible');
+            (el as HTMLElement).style.removeProperty('transition-delay');
+          }
+        }, { once: true });
+      });
+    </script>
+  </body>
+</html>

@@ -1,0 +1,35 @@
+---
+import { APP_STORE_URL } from '../config';
+
+interface Props {
+  size?: 'sm' | 'lg';
+}
+const { size = 'lg' } = Astro.props;
+const live = APP_STORE_URL.length > 0;
+const base =
+  size === 'sm'
+    ? 'px-4 py-2 text-xs'
+    : 'px-6 py-3.5 text-sm';
+---
+
+{
+  live ? (
+    <a
+      href={APP_STORE_URL}
+      class:list={[base, 'inline-flex items-center gap-2 rounded-full bg-cyan font-semibold text-space transition hover:scale-[1.03] hover:bg-white']}
+    >
+      <svg aria-hidden="true" viewBox="0 0 24 24" class="size-4 fill-current"><path d="M12 2 4 20h4l4-9 4 9h4L12 2z" /></svg>
+      Get it on the App Store
+    </a>
+  ) : (
+    <span
+      class:list={[base, 'inline-flex items-center gap-2 rounded-full border border-cyan/50 bg-cyan/10 font-semibold whitespace-nowrap text-cyan']}
+    >
+      <span class="relative flex size-2">
+        <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-cyan opacity-60 motion-reduce:animate-none" />
+        <span class="relative inline-flex size-2 rounded-full bg-cyan" />
+      </span>
+      {size === 'sm' ? 'Coming soon' : 'Coming soon to the App Store'}
+    </span>
+  )
+}
