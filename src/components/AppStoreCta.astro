@@ -6,21 +6,23 @@ interface Props {
 }
 const { size = 'lg' } = Astro.props;
 const live = APP_STORE_URL.length > 0;
-const base =
-  size === 'sm'
-    ? 'px-4 py-2 text-xs'
-    : 'px-6 py-3.5 text-sm';
+const base = size === 'sm' ? 'px-4 py-2 text-xs' : 'px-6 py-3.5 text-sm';
 ---
 
 {
   live ? (
     <a
       href={APP_STORE_URL}
-      aria-label={size === 'sm' ? 'Download on the App Store' : undefined}
-      class:list={[base, 'inline-flex items-center gap-2 rounded-full bg-cyan font-semibold whitespace-nowrap text-space transition hover:scale-[1.03] hover:bg-white']}
+      class="inline-flex shrink-0 rounded-[9px] transition hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cyan motion-reduce:hover:translate-y-0"
     >
-      <svg aria-hidden="true" viewBox="0 0 24 24" class="size-4 fill-current"><path d="M12 2 4 20h4l4-9 4 9h4L12 2z" /></svg>
-      {size === 'sm' ? 'Download' : 'Get it on the App Store'}
+      {/* Official Apple artwork, unmodified (developer.apple.com/app-store/marketing/guidelines). Apple's minimum onscreen height is 40px. */}
+      <img
+        src="/badges/download-on-the-app-store.svg"
+        alt="Download on the App Store"
+        width={size === 'sm' ? 120 : 162}
+        height={size === 'sm' ? 40 : 54}
+        class={size === 'sm' ? 'h-10 w-auto' : 'h-[54px] w-auto'}
+      />
     </a>
   ) : (
     <span
