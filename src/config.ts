@@ -8,7 +8,7 @@ export const SITE = {
 };
 
 /**
- * Paste the App Store URL here once the app is live.
- * While empty, the site shows a "Coming soon to the App Store" label instead of a link.
+ * App Store listing. Storefront-neutral, so Apple sends each visitor to their own country's store.
+ * Leave empty to show a "Coming soon to the App Store" label instead of a link.
  */
-export const APP_STORE_URL = '';
+export const APP_STORE_URL = 'https://apps.apple.com/app/rocket-adventure-stardust/id6844872104';

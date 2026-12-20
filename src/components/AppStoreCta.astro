@@ -16,10 +16,11 @@ const base =
   live ? (
     <a
       href={APP_STORE_URL}
-      class:list={[base, 'inline-flex items-center gap-2 rounded-full bg-cyan font-semibold text-space transition hover:scale-[1.03] hover:bg-white']}
+      aria-label={size === 'sm' ? 'Download on the App Store' : undefined}
+      class:list={[base, 'inline-flex items-center gap-2 rounded-full bg-cyan font-semibold whitespace-nowrap text-space transition hover:scale-[1.03] hover:bg-white']}
     >
       <svg aria-hidden="true" viewBox="0 0 24 24" class="size-4 fill-current"><path d="M12 2 4 20h4l4-9 4 9h4L12 2z" /></svg>
-      Get it on the App Store
+      {size === 'sm' ? 'Download' : 'Get it on the App Store'}
     </a>
   ) : (
     <span
